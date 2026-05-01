@@ -31,6 +31,7 @@ model User {
   role             Role      @default(USER) // default value from enum Role "USER"
   tokens           Token[]
   blogs            Blog[]
+  tasks            Task[]
 }
 
 model Blog {
@@ -82,4 +83,20 @@ model KnowledgeBase {
 
   @@index([category])
   @@index([question])
+}
+
+model Task {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  status      String   @default("pending")
+  completed   Boolean  @default(false)
+  dueDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
