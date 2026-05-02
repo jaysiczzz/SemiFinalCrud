@@ -12,10 +12,11 @@ export const ENV = {
   GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   
   SMTP: {
+    PROVIDER: process.env.SMTP_PROVIDER || 'smtp',
     HOST: process.env.SMTP_HOST,
     PORT: parseInt(process.env.SMTP_PORT || '587', 10),
     USER: process.env.SMTP_USER,
     PASS: process.env.SMTP_PASSWORD,
-    FROM: process.env.SMTP_FROM,
+    FROM: process.env.SMTP_FROM || process.env.SMTP_USER,
   }
 };

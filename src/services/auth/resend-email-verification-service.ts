@@ -22,28 +22,27 @@ export async function ResendEmailVerificationService(email: string) {
 
     // Check the Previous Email Verification Token
     const previousToken = await tokenRepository.findLatestEmailVerificationTokenByUser(user.id);
-    if (!previousToken) {
-      return { code: 400, status: "error", message: "No verification token available to resend" };
-    }
 
-    // Check if the token is already consumed
-    if (previousToken.consumedAt) {
+    if (previousToken && previousToken.consumedAt) {
       return { code: 400, status: "error", message: "Verification link already used" };
     }
 
-    // Check if there's still valid token
-    if (previousToken.expiresAt.getTime() > Date.now()) {
-      return { code: 400, status: "error", message: "Current verification link is still valid" };
+    const tokenToUse = previousToken && previousToken.expiresAt.getTime() > Date.now()
+      ? previousToken.token
+      : crypto.randomUUID();
+
+    const expiresAt = previousToken && previousToken.expiresAt.getTime() > Date.now()
+      ? previousToken.expiresAt
+      : new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    if (!previousToken || previousToken.expiresAt.getTime() <= Date.now()) {
+      if (previousToken) {
+        await tokenRepository.revokeToken(previousToken.id);
+      }
+      await tokenRepository.createEmailVerificationToken({ userId: user.id, token: tokenToUse, expiresAt });
     }
 
-    await tokenRepository.revokeToken(previousToken.id);
-    const token = crypto.randomUUID();
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
-    await tokenRepository.createEmailVerificationToken({ userId: user.id, token, expiresAt });
-
-    const emailVerificationURL = `${process.env.BACKEND_URL}/api/auth/v1/verify-email?token=${encodeURIComponent(token)}`;
-
+    const emailVerificationURL = `${process.env.BACKEND_URL ?? "http://localhost:8000"}/api/auth/v1/verify-email?token=${encodeURIComponent(tokenToUse)}`;
     const html = renderTemplate("verify-email.html", {
       name: user.name ?? "there",
       emailVerificationURL,
